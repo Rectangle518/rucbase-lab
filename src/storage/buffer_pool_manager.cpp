@@ -169,7 +169,7 @@ bool BufferPoolManager::unpin_page(PageId page_id, bool is_dirty) {
     }
 
     // 3. 根据参数 is_dirty，更改 P的 is_dirty_
-    pages_[it->second].is_dirty_ = is_dirty;
+    pages_[it->second].is_dirty_ = pages_[it->second].is_dirty_ || is_dirty;
 
     return true;
 }
@@ -279,7 +279,9 @@ bool BufferPoolManager::delete_page(PageId page_id) {
     page.is_dirty_ = false;
     page.pin_count_ = 0;
 
+    replacer_->pin(it->second);
     free_list_.push_back(it->second);
+    page_table_.erase(it);
 
     return true;
 }
