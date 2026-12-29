@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RUCBase Lab 1：实验配置与存储管理</title>
+<style>
+  :root {
+    --bg-outer: #0f172a;
+    --bg-slide: #f8fafc;
+    --bg-card: #ffffff;
+    --text-main: #0f172a;
+    --text-sub: #475569;
+    --text-muted: #64748b;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --primary-border: #bfdbfe;
+    --teal: #0d9488;
+    --teal-soft: #f0fdfa;
+    --teal-border: #99f6e4;
+    --rose: #e11d48;
+    --rose-soft: #fff1f2;
+    --rose-border: #fecdd3;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --amber-border: #fde68a;
+    --green: #16a34a;
+    --green-soft: #f0fdf4;
+    --green-border: #bbf7d0;
+    --border: #e2e8f0;
+    --code-bg: #1e293b;
+    --code-text: #e2e8f0;
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-outer);
+    font-family: var(--font-sans);
+    color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Stage wrapper for 16:9 responsive scaling */
+  #viewport {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 70%);
+  }
+
+  #deck {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    transform-origin: center center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg-slide);
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 40px 52px 58px 52px;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-slide);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(24px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+    z-index: 2;
+  }
+
+  /* Header of content slides */
+  .slide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+
+  .tag-blue { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+  .tag-teal { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+  .tag-rose { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+  .tag-green { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+  .tag-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+
+  .slide-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.3px;
+  }
+
+  .speaker-pill {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: #eef2f6;
+    padding: 5px 12px;
+    border-radius: 8px;
+  }
+
+  /* Layout helpers */
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .grid-2-wide-left {
+    display: grid;
+    grid-template-columns: 1.18fr 0.82fr;
+    gap: 20px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-blue { background: var(--primary); }
+  .dot-teal { background: var(--teal); }
+  .dot-rose { background: var(--rose); }
+  .dot-amber { background: var(--amber); }
+  .dot-green { background: var(--green); }
+
+  ul.bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  ul.bullets li {
+    position: relative;
+    padding-left: 16px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-sub);
+  }
+
+  ul.bullets li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+
+  ul.bullets.teal li::before { background: var(--teal); }
+  ul.bullets.rose li::before { background: var(--rose); }
+  ul.bullets.green li::before { background: var(--green); }
+
+  ul.bullets li strong { color: var(--text-main); }
+
+  code.inline {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    background: #f1f5f9;
+    color: #1e40af;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid #e2e8f0;
+  }
+
+  /* Compact code block (3-5 lines) */
+  pre.code-box {
+    background: var(--code-bg);
+    color: var(--code-text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.55;
+    padding: 12px 15px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+
+  .code-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #94a3b8;
+    font-family: var(--font-mono);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .kw { color: #93c5fd; font-weight: 600; }
+  .fn { color: #fde047; }
+  .cm { color: #94a3b8; font-style: italic; }
+  .num { color: #fca5a5; }
+  .str { color: #86efac; }
+  .diff-del { background: rgba(244, 63, 94, 0.22); color: #fda4af; display: block; margin: 0 -15px; padding: 0 15px; }
+  .diff-add { background: rgba(34, 197, 94, 0.22); color: #86efac; display: block; margin: 0 -15px; padding: 0 15px; }
+
+  /* Callout banner */
+  .callout {
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .callout-blue { background: var(--primary-soft); border: 1px solid var(--primary-border); color: #1e3a8a; }
+  .callout-teal { background: var(--teal-soft); border: 1px solid var(--teal-border); color: #115e59; }
+  .callout-amber { background: var(--amber-soft); border: 1px solid var(--amber-border); color: #92400e; }
+
+  /* Cover Slide */
+  .slide-cover {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%);
+    color: #ffffff;
+    justify-content: center;
+    padding: 60px 76px;
+  }
+
+  .cover-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-size: 14px;
+    font-weight: 600;
+    width: fit-content;
+    margin-bottom: 24px;
+    backdrop-filter: blur(6px);
+  }
+
+  .cover-title {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    margin-bottom: 14px;
+  }
+
+  .cover-sub {
+    font-size: 22px;
+    color: #cbd5e1;
+    font-weight: 400;
+    margin-bottom: 44px;
+  }
+
+  .cover-team {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 780px;
+    margin-bottom: 42px;
+  }
+
+  .member-card {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 16px 22px;
+    backdrop-filter: blur(8px);
+  }
+
+  .member-name {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .member-meta {
+    font-size: 14px;
+    color: #cbd5e1;
+  }
+
+  .cover-footer {
+    display: flex;
+    gap: 24px;
+    font-size: 14px;
+    color: #94a3b8;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    padding-top: 18px;
+  }
+
+  /* Bottom navigation bar */
+  #hud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.92);
+    border-top: 1px solid var(--border);
+    z-index: 10;
+    font-size: 13px;
+    color: var(--text-muted);
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  #deck.on-cover #hud {
+    background: rgba(15, 23, 42, 0.55);
+    border-top-color: rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+  }
+
+  #progress-bar {
+    position: absolute;
+    left: 0;
+    top: -2px;
+    height: 3px;
+    background: linear-gradient(90deg, #2563eb, #0d9488);
+    transition: width 0.28s ease;
+  }
+
+  .hud-left, .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hud-btn {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-main);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .hud-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+
+  #deck.on-cover .hud-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+
+  #timer-btn {
+    font-family: var(--font-mono);
+    min-width: 72px;
+    text-align: center;
+  }
+
+  /* Diagram container */
+  .diagram-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .diagram-box svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* KPI Strip */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .kpi-num {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .kpi-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Table for summary */
+  table.clean-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    font-size: 14.5px;
+  }
+
+  table.clean-table th {
+    background: #f1f5f9;
+    color: var(--text-main);
+    font-weight: 700;
+    text-align: left;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  table.clean-table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--text-sub);
+    line-height: 1.45;
+  }
+
+  table.clean-table tr:last-child td { border-bottom: none; }
+
+  /* Overview grid modal */
+  #overview {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.92);
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    padding: 28px 40px;
+    overflow-y: auto;
+  }
+
+  #overview.open { display: flex; }
+
+  .ov-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #ffffff;
+    margin-bottom: 20px;
+  }
+
+  .ov-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .ov-item {
+    background: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 10px;
+    padding: 14px;
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .ov-item:hover, .ov-item.current {
+    border-color: #3b82f6;
+    background: #1e3a8a;
+  }
+
+  .ov-num { font-size: 12px; color: #93c5fd; font-weight: 700; margin-bottom: 6px; }
+  .ov-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
+
+  @media print {
+    body, html { overflow: visible; background: #ffffff; }
+    #viewport { position: static; display: block; background: #ffffff; }
+    #deck { width: auto; height: auto; transform: none !important; box-shadow: none; overflow: visible; }
+    #hud, #overview { display: none !important; }
+    .slide {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      opacity: 1 !important;
+      transform: none !important;
+      pointer-events: auto;
+      page-break-after: always;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="deck" class="on-cover">
+
+    <!-- ==================== SLIDE 1: COVER ==================== -->
+    <section class="slide slide-cover active" data-title="封面">
+      <div class="cover-badge">《数据库系统实验》课程设计汇报 · 约 5 分钟</div>
+      <h1 class="cover-title">RUCBase 实验配置与存储管理</h1>
+      <p class="cover-sub">Lab 1：缓冲池管理器（Buffer Pool）与记录管理器（Record Manager）</p>
+
+      <div class="cover-team">
+        <div class="member-card">
+          <div class="member-name">卢宇扬 <span style="font-size:15px;font-weight:500;color:#93c5fd;">24325196</span></div>
+          <div class="member-meta">任务一：DiskManager · LRUReplacer · BufferPoolManager</div>
+        </div>
+        <div class="member-card">
+          <div class="member-name">郑源羽 <span style="font-size:15px;font-weight:500;color:#5eead4;">24325344</span></div>
+          <div class="member-meta">任务二：RmFileHandle · 空闲页链表 · RmScan 迭代器</div>
+        </div>
+      </div>
+
+      <div class="cover-footer">
+        <span>班级：桑应朋老师班</span>
+        <span>环境：WSL2 (Ubuntu 24.04) · C++20 · CMake 3.28 · GCC 13.3</span>
+        <span>测试：8 / 8 CTest 目标全部通过</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: ARCHITECTURE ==================== -->
+    <section class="slide" data-title="整体架构与汇报脉络">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="tag tag-blue">01 整体概览</span>
+          <h2 class="slide-title">RUCBase 存储子系统分层架构</h2>
+        </div>
+        <span class="speaker-pill">主讲：卢宇扬</span>
+      </div>
+
+      <div class="content">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;color:#1d4ed8;text-align:center;">① 任务一：缓冲池管理</div>
+          <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;color:#0f766e;text-align:center;">② 任务二：记录管理</div>
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;color:#15803d;text-align:center;">③ 测试验证与总结</div>
+        </div>
+
+        <div class="diagram-box" style="flex:1;padding:10px 20px;">
+          <svg viewBox="0 0 1120 380" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+              <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+              </marker>
+              <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+              </marker>
+            </defs>
+
+            <!-- Layer 3: Record Management -->
+            <rect x="20" y="14" width="1080" height="102" rx="12" fill="#f0fdfa" stroke="#5eead4" stroke-width="2"/>
+            <text x="40" y="42" font-size="15" font-weight="800" fill="#0f766e">任务二 · 记录管理层 (src/record/)</text>
+            <rect x="40" y="54" width="240" height="48" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="160" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">RmScan 迭代器</text>
+            <text x="160" y="94" text-anchor="middle" font-size="12" fill="#475569">按页 + 位图顺序遍历有效记录</text>
+
+            <rect x="330" y="54" width="340" height="48" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="500" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">RmFileHandle 记录操作</text>
+            <text x="500" y="94" text-anchor="middle" font-size="12" fill="#475569">get / insert / delete / update · 维护空闲页链表</text>
+
+            <rect x="720" y="54" width="355" height="48" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="897" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">RmPageHandle 页面视图</text>
+            <text x="897" y="94" text-anchor="middle" font-size="12" fill="#475569">解释 PageHdr + Bitmap + 定长 Record Slots</text>
+
+            <line x1="280" y1="78" x2="326" y2="78" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-t)"/>
+            <line x1="670" y1="78" x2="716" y2="78" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-t)"/>
+
+            <!-- Arrow down to Layer 2 -->
+            <line x1="500" y1="116" x2="500" y2="146" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arr-b)"/>
+            <text x="515" y="136" font-size="12.5" font-weight="700" fill="#2563eb">fetch_page / new_page / unpin_page</text>
+
+            <!-- Layer 2: Buffer Pool -->
+            <rect x="20" y="150" width="1080" height="106" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+            <text x="40" y="178" font-size="15" font-weight="800" fill="#1d4ed8">任务一 · 缓冲池管理层 (src/storage/ &amp; src/replacer/)</text>
+            <rect x="40" y="190" width="630" height="52" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="355" y="212" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">BufferPoolManager 缓冲池管理器</text>
+            <text x="355" y="231" text-anchor="middle" font-size="12" fill="#475569">pages_ 帧数组 · page_table_ 页表 · free_list_ 空闲帧 · pin_count_ &amp; is_dirty_ 状态维护</text>
+
+            <rect x="720" y="190" width="355" height="52" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="897" y="212" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">LRUReplacer 替换策略</text>
+            <text x="897" y="231" text-anchor="middle" font-size="12" fill="#475569">双向链表 + 哈希表 O(1) 淘汰最久未用帧</text>
+
+            <line x1="670" y1="216" x2="716" y2="216" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+
+            <!-- Arrow down to Layer 1 -->
+            <line x1="355" y1="256" x2="355" y2="286" stroke="#475569" stroke-width="2.5" marker-end="url(#arr-g)"/>
+            <text x="370" y="276" font-size="12.5" font-weight="700" fill="#475569">read_page / write_page / allocate_page</text>
+
+            <!-- Layer 1: Disk Manager -->
+            <rect x="20" y="290" width="1080" height="76" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+            <rect x="40" y="304" width="630" height="48" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+            <text x="355" y="325" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">DiskManager 磁盘存储管理器 (POSIX lseek / read / write / unlink)</text>
+            <text x="355" y="343" text-anchor="middle" font-size="12" fill="#475569">fd ↔ path 双向映射 · fd2pageno_ 页号分配</text>
+
+            <rect x="720" y="304" width="355" height="48" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="1.8"/>
+            <text x="897" y="326" text-anchor="middle" font-size="15" font-weight="700" fill="#f8fafc">磁盘表文件 (4 KB 定长页面)</text>
+            <text x="897" y="343" text-anchor="middle" font-size="12" fill="#94a3b8">Page 0 (文件头) | Page 1 | Page 2 | ...</text>
+            <line x1="670" y1="328" x2="716" y2="328" stroke="#475569" stroke-width="2" marker-end="url(#arr-g)"/>
+          </svg>
+        </div>
+
+        <div class="callout callout-blue">
+          <strong>核心目标：</strong>在有限内存帧中高效缓存 4KB 磁盘页以<strong>减少磁盘 I/O</strong>，并在页内通过位图与定长槽实现<strong>按 RID 的快速存取与顺序扫描</strong>。
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: TASK 1.1 & 1.2 ==================== -->
+    <section class="slide" data-title="任务 1.1 & 1.2：DiskManager 与 LRUReplacer">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="tag tag-blue">02 任务一 · 底层组件</span>
+          <h2 class="slide-title">磁盘管理（DiskManager）与替换策略（LRUReplacer）</h2>
+        </div>
+        <span class="speaker-pill">主讲：卢宇扬</span>
+      </div>
+
+      <div class="content">
+        <div class="grid-2">
+          <!-- Left: DiskManager -->
+          <div class="card">
+            <div class="card-title"><span class="dot dot-blue"></span>任务 1.1：DiskManager 类设计</div>
+            <div class="diagram-box" style="padding:10px;box-shadow:none;background:#f8fafc;">
+              <svg viewBox="0 0 520 155" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="8" width="500" height="36" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+                <text x="260" y="31" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">定位：封装 POSIX 系统调用，向上提供“文件 + 4KB 页”统一抽象</text>
+
+                <rect x="10" y="56" width="242" height="90" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+                <text x="131" y="78" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">核心状态成员</text>
+                <text x="24" y="102" font-size="12" font-family="monospace" fill="#0f172a">path2fd_ ↔ fd2path_</text>
+                <text x="24" y="118" font-size="11.5" fill="#475569">追踪已打开文件双向映射</text>
+                <text x="24" y="138" font-size="12" font-family="monospace" fill="#0f172a">fd2pageno_[fd]</text>
+
+                <rect x="268" y="56" width="242" height="90" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+                <text x="389" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">两大类对外接口</text>
+                <text x="282" y="96" font-size="11.5" font-weight="700" fill="#0f172a">文件操作：</text>
+                <text x="282" y="111" font-size="11.5" font-family="monospace" fill="#475569">create / open / close / destroy</text>
+                <text x="282" y="128" font-size="11.5" font-weight="700" fill="#0f172a">页级 I/O：</text>
+                <text x="282" y="142" font-size="11.5" font-family="monospace" fill="#475569">read_page / write_page / allocate</text>
+              </svg>
+            </div>
+            <ul class="bullets">
+              <li><strong>文件生命周期：</strong>通过双向映射复用已打开 <code class="inline">fd</code>，统一拦截重复创建、文件不存在及删除未关闭文件等异常。</li>
+              <li><strong>页级读写与分配：</strong>以 <code class="inline">page_no * PAGE_SIZE</code> 定位偏移并校验读写字节数，页号自增分配、按需落盘。</li>
+            </ul>
+            <pre class="code-box" style="margin-top:auto;"><span class="code-label">// src/storage/disk_manager.cpp — 页定位与写入校验</span><span class="kw">if</span> (<span class="fn">lseek</span>(fd, page_no * PAGE_SIZE, SEEK_SET) == -<span class="num">1</span> ||
+    <span class="fn">write</span>(fd, offset, num_bytes) != (ssize_t)num_bytes)
+  <span class="kw">throw</span> InternalError(<span class="str">"DiskManager::write_page Error"</span>);</pre>
+          </div>
+
+          <!-- Right: LRUReplacer -->
+          <div class="card">
+            <div class="card-title"><span class="dot dot-blue"></span>任务 1.2：LRUReplacer 缓冲池替换策略</div>
+            <div class="diagram-box" style="padding:10px;box-shadow:none;background:#f8fafc;">
+              <svg viewBox="0 0 520 155" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="arr-lru" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                  </marker>
+                </defs>
+                <!-- Hash Map -->
+                <rect x="12" y="10" width="496" height="44" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+                <text x="26" y="36" font-size="13" font-weight="700" fill="#1d4ed8">LRUhash_</text>
+                <rect x="115" y="18" width="96" height="28" rx="5" fill="#ffffff" stroke="#3b82f6"/>
+                <text x="163" y="36" text-anchor="middle" font-size="12" font-family="monospace" fill="#0f172a">f5 → iter</text>
+                <rect x="232" y="18" width="96" height="28" rx="5" fill="#ffffff" stroke="#3b82f6"/>
+                <text x="280" y="36" text-anchor="middle" font-size="12" font-family="monospace" fill="#0f172a">f2 → iter</text>
+                <rect x="349" y="18" width="96" height="28" rx="5" fill="#ffffff" stroke="#e11d48"/>
+                <text x="397" y="36" text-anchor="middle" font-size="12" font-family="monospace" fill="#be123c">f7 → iter</text>
+
+                <!-- Pointers -->
+                <line x1="163" y1="46" x2="163" y2="86" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arr-lru)"/>
+                <line x1="280" y1="46" x2="280" y2="86" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arr-lru)"/>
+                <line x1="397" y1="46" x2="397" y2="86" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arr-lru)"/>
+
+                <!-- List -->
+                <text x="22" y="114" font-size="13" font-weight="700" fill="#0f172a">LRUlist_</text>
+                <text x="112" y="146" font-size="11.5" font-weight="700" fill="#16a34a">HEAD: unpin() 头插</text>
+                <text x="345" y="146" font-size="11.5" font-weight="700" fill="#e11d48">TAIL: victim() 淘汰</text>
+
+                <rect x="115" y="90" width="96" height="36" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+                <text x="163" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">Frame 5</text>
+
+                <rect x="232" y="90" width="96" height="36" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+                <text x="280" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Frame 2</text>
+
+                <rect x="349" y="90" width="96" height="36" rx="7" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
+                <text x="397" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#881337">Frame 7</text>
+
+                <line x1="211" y1="108" x2="232" y2="108" stroke="#64748b" stroke-width="1.8"/>
+                <line x1="328" y1="108" x2="349" y2="108" stroke="#64748b" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <ul class="bullets">
+              <li><strong>O(1) 双结构组合：</strong><code class="inline">std::list</code> 维护淘汰顺序，<code class="inline">unordered_map</code> 存帧号到迭代器映射，实现常数时间 <code class="inline">pin / unpin / victim</code>。</li>
+              <li><strong>幂等与并发安全：</strong>重复 <code class="inline">unpin</code> 直接返回不改变原有顺序；全接口使用 <code class="inline">std::scoped_lock{latch_}</code> 保证多线程并发安全。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: TASK 1.3 BPM ==================== -->
+    <section class="slide" data-title="任务 1.3：BufferPoolManager 核心流程">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="tag tag-blue">03 任务一 · 核心调度</span>
+          <h2 class="slide-title">缓冲池管理器（BufferPoolManager）核心机制</h2>
+        </div>
+        <span class="speaker-pill">主讲：卢宇扬</span>
+      </div>
+
+      <div class="content">
+        <div class="grid-2-wide-left">
+          <!-- Left: Flowchart SVG -->
+          <div class="diagram-box" style="padding:14px;">
+            <svg viewBox="0 0 640 445" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arr-f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+                </marker>
+              </defs>
+              <text x="14" y="22" font-size="15" font-weight="800" fill="#1d4ed8">fetch_page(page_id) / new_page() 调度流程</text>
+
+              <!-- Step 1 -->
+              <rect x="170" y="38" width="260" height="44" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+              <text x="300" y="65" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">查页表 page_table_[page_id]</text>
+
+              <!-- Hit branch -->
+              <line x1="430" y1="60" x2="478" y2="60" stroke="#16a34a" stroke-width="2" marker-end="url(#arr-f)"/>
+              <text x="454" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#16a34a">命中</text>
+              <rect x="482" y="34" width="146" height="54" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+              <text x="555" y="56" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">replacer-&gt;pin()</text>
+              <text x="555" y="75" text-anchor="middle" font-size="12.5" fill="#166534">pin_count_++ 返回</text>
+
+              <!-- Miss branch -->
+              <line x1="300" y1="82" x2="300" y2="118" stroke="#334155" stroke-width="2" marker-end="url(#arr-f)"/>
+              <text x="326" y="104" font-size="12" font-weight="700" fill="#d97706">未命中</text>
+
+              <!-- Step 2: find_victim_page -->
+              <rect x="120" y="122" width="360" height="52" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+              <text x="300" y="144" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">find_victim_page(&amp;frame_id)</text>
+              <text x="300" y="163" text-anchor="middle" font-size="12" fill="#78350f">优先取 free_list_ 空帧，否则调 LRUReplacer::victim()</text>
+
+              <!-- Fail -->
+              <line x1="480" y1="148" x2="518" y2="148" stroke="#e11d48" stroke-width="2" marker-end="url(#arr-f)"/>
+              <rect x="522" y="128" width="106" height="40" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5"/>
+              <text x="575" y="152" text-anchor="middle" font-size="12.5" font-weight="700" fill="#be123c">返回 nullptr</text>
+
+              <!-- Step 3: update_page -->
+              <line x1="300" y1="174" x2="300" y2="210" stroke="#334155" stroke-width="2" marker-end="url(#arr-f)"/>
+              <rect x="100" y="214" width="400" height="66" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+              <text x="300" y="236" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">update_page(page, new_id, frame_id)</text>
+              <text x="300" y="255" text-anchor="middle" font-size="12.5" fill="#475569">① 若旧页 is_dirty_ → 先 write_page 写回磁盘</text>
+              <text x="300" y="272" text-anchor="middle" font-size="12.5" fill="#475569">② 擦除旧映射、登记新映射、reset_memory()</text>
+
+              <!-- Step 4: Load / Allocate -->
+              <line x1="300" y1="280" x2="300" y2="314" stroke="#334155" stroke-width="2" marker-end="url(#arr-f)"/>
+              <rect x="100" y="318" width="400" height="46" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.8"/>
+              <text x="300" y="338" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">fetch_page：DiskManager::read_page() 载入数据</text>
+              <text x="300" y="356" text-anchor="middle" font-size="12" fill="#475569">（new_page 则先 allocate_page() 分配新页号并清零）</text>
+
+              <!-- Step 5: Pin -->
+              <line x1="300" y1="364" x2="300" y2="394" stroke="#334155" stroke-width="2" marker-end="url(#arr-f)"/>
+              <rect x="160" y="398" width="280" height="38" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+              <text x="300" y="422" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532d">replacer-&gt;pin() · pin_count_ = 1 · 返回</text>
+            </svg>
+          </div>
+
+          <!-- Right: Key States + Compact Code -->
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card" style="flex:1;">
+              <div class="card-title"><span class="dot dot-blue"></span>三大核心状态与辅助接口</div>
+              <ul class="bullets">
+                <li><strong>PageId {fd, page_no}：</strong>跨文件唯一标识磁盘页，解决多文件均有第 0 页的冲突。</li>
+                <li><strong>pin_count_：</strong>保护在用页不被淘汰；<code class="inline">unpin_page</code> 将计数减至 0 才放入 LRU。</li>
+                <li><strong>is_dirty_：</strong>延迟写回标志；<code class="inline">flush_page</code> / <code class="inline">flush_all_pages</code> 主动落盘并清脏位。</li>
+                <li><strong>delete_page：</strong>拒绝删除 <code class="inline">pin_count_ &gt; 0</code> 的页；可删页写回并归还帧。</li>
+              </ul>
+            </div>
+
+            <pre class="code-box"><span class="code-label">// src/storage/buffer_pool_manager.cpp — update_page 核心</span><span class="kw">if</span> (page-&gt;<span class="fn">is_dirty</span>()) {
+  disk_manager_-&gt;<span class="fn">write_page</span>(old.fd, old.page_no,
+                            page-&gt;<span class="fn">get_data</span>(), PAGE_SIZE);
+  page-&gt;is_dirty_ = <span class="kw">false</span>;
+}
+page_table_.<span class="fn">erase</span>(old); page_table_[new_id] = fid;</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: TASK 2 PAGE LAYOUT ==================== -->
+    <section class="slide" data-title="任务二：记录文件组织与页面布局">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="tag tag-teal">04 任务二 · 物理布局</span>
+          <h2 class="slide-title">记录管理器架构与页内字节布局</h2>
+        </div>
+        <span class="speaker-pill">主讲：郑源羽</span>
+      </div>
+
+      <div class="content">
+        <div class="diagram-box" style="padding:16px 20px;">
+          <svg viewBox="0 0 1120 275" xmlns="http://www.w3.org/2000/svg">
+            <!-- Top: Table File -->
+            <text x="16" y="22" font-size="15" font-weight="800" fill="#0f766e">表文件结构（第 0 页保存文件头，数据页从第 1 页开始）</text>
+            <rect x="16" y="34" width="240" height="62" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <text x="136" y="58" text-anchor="middle" font-size="14.5" font-weight="800" fill="#92400e">Page 0 · RmFileHdr</text>
+            <text x="136" y="79" text-anchor="middle" font-size="12" fill="#78350f">record_size · num_pages · first_free</text>
+
+            <rect x="276" y="34" width="230" height="62" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.2"/>
+            <text x="391" y="58" text-anchor="middle" font-size="14.5" font-weight="800" fill="#115e59">Page 1 · 数据页</text>
+            <text x="391" y="79" text-anchor="middle" font-size="12" fill="#0f766e">RmPageHandle 解释</text>
+
+            <rect x="526" y="34" width="230" height="62" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.8"/>
+            <text x="641" y="58" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f766e">Page 2 · 数据页</text>
+            <text x="641" y="79" text-anchor="middle" font-size="12" fill="#475569">定长记录槽存储</text>
+
+            <rect x="776" y="34" width="230" height="62" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="5,4"/>
+            <text x="891" y="69" text-anchor="middle" font-size="14" font-weight="600" fill="#64748b">... Page N-1</text>
+
+            <!-- Zoom lines -->
+            <line x1="276" y1="96" x2="16" y2="148" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <line x1="506" y1="96" x2="1104" y2="148" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+            <!-- Bottom: Single 4KB Data Page Layout -->
+            <text x="16" y="138" font-size="14.5" font-weight="800" fill="#0f172a">单张 4 KB 数据页内部布局（RmPageHandle）</text>
+
+            <rect x="16" y="150" width="130" height="74" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
+            <text x="81" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">PageHdr</text>
+            <text x="81" y="202" text-anchor="middle" font-size="12" fill="#475569">通用页头</text>
+
+            <rect x="150" y="150" width="190" height="74" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="245" y="180" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">RmPageHdr</text>
+            <text x="245" y="201" text-anchor="middle" font-size="12" fill="#1d4ed8">num_records · next_free</text>
+
+            <rect x="344" y="150" width="210" height="74" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+            <text x="449" y="180" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">Bitmap 位图</text>
+            <text x="449" y="201" text-anchor="middle" font-size="12.5" font-family="monospace" fill="#78350f">1 | 0 | 1 | 1 | 0 ...</text>
+
+            <rect x="558" y="150" width="134" height="74" rx="6" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="625" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">Slot 0</text>
+            <text x="625" y="202" text-anchor="middle" font-size="12" fill="#0f766e">已占用 (bit=1)</text>
+
+            <rect x="696" y="150" width="134" height="74" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <text x="763" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#64748b">Slot 1</text>
+            <text x="763" y="202" text-anchor="middle" font-size="12" fill="#94a3b8">空闲 (bit=0)</text>
+
+            <rect x="834" y="150" width="134" height="74" rx="6" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="901" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">Slot 2</text>
+            <text x="901" y="202" text-anchor="middle" font-size="12" fill="#0f766e">已占用 (bit=1)</text>
+
+            <rect x="972" y="150" width="132" height="74" rx="6" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.8"/>
+            <text x="1038" y="191" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">... Slot K-1</text>
+
+            <!-- RID annotation -->
+            <text x="560" y="256" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">定长槽偏移 = slots + slot_no × record_size  ｜  RID = (page_no, slot_no) 唯一寻址</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title"><span class="dot dot-teal"></span>RID 精准寻址</div>
+            <p style="font-size:14.5px;color:var(--text-sub);line-height:1.5;">每条记录由 <code class="inline">(page_no, slot_no)</code> 唯一标识，通过缓冲池取页后按固定步长直接计算槽地址。</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot dot-amber"></span>Bitmap 槽位管理</div>
+            <p style="font-size:14.5px;color:var(--text-sub);line-height:1.5;">1 bit 对应 1 个槽，支持 <code class="inline">is_set</code> / <code class="inline">first_bit</code> / <code class="inline">next_bit</code> 快速判空与定位有效记录。</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot dot-blue"></span>关闭持久化闭环</div>
+            <p style="font-size:14.5px;color:var(--text-sub);line-height:1.5;">表文件关闭时将 <code class="inline">RmFileHdr</code> 写回第 0 页，并调用 <code class="inline">flush_all_pages</code> 与 <code class="inline">delete_page</code> 清理缓存。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: TASK 2.1 CRUD & FREE LIST ==================== -->
+    <section class="slide" data-title="任务 2.1：空闲页链表与记录 CRUD">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="tag tag-teal">05 任务二 · 记录操作</span>
+          <h2 class="slide-title">空闲页链表维护与记录 CRUD（RmFileHandle）</h2>
+        </div>
+        <span class="speaker-pill">主讲：郑源羽</span>
+      </div>
+
+      <div class="content">
+        <div class="grid-2">
+          <!-- Left: Free List Diagram -->
+          <div class="card">
+            <div class="card-title"><span class="dot dot-teal"></span>空闲页链表：避免插入时全文件扫描</div>
+            <div class="diagram-box" style="box-shadow:none;background:#f8fafc;padding:10px;">
+              <svg viewBox="0 0 520 215" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="arr-fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+                  </marker>
+                </defs>
+                <!-- Header pointer -->
+                <rect x="10" y="22" width="132" height="50" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                <text x="76" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">file_hdr_</text>
+                <text x="76" y="61" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#78350f">first_free=3</text>
+
+                <line x1="142" y1="47" x2="178" y2="47" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-fl)"/>
+
+                <rect x="182" y="22" width="112" height="50" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.8"/>
+                <text x="238" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">Page 3</text>
+                <text x="238" y="61" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#0f766e">next_free=1</text>
+
+                <line x1="294" y1="47" x2="328" y2="47" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-fl)"/>
+
+                <rect x="332" y="22" width="112" height="50" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+                <text x="388" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">Page 1</text>
+                <text x="388" y="61" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#0f766e">next_free=-1</text>
+
+                <text x="480" y="51" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">RM_NO</text>
+
+                <!-- 3 Transitions -->
+                <rect x="10" y="96" width="500" height="32" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
+                <text x="24" y="117" font-size="13" fill="#1e3a8a"><tspan font-weight="700">① 新建页：</tspan>链表空时 new_page，初始化位图并头插至 first_free</text>
+
+                <rect x="10" y="136" width="500" height="32" rx="6" fill="#fffbeb" stroke="#fde68a"/>
+                <text x="24" y="157" font-size="13" fill="#92400e"><tspan font-weight="700">② 插入填满：</tspan>num_records == cap 时，first_free 指向 next_free（移出）</text>
+
+                <rect x="10" y="176" width="500" height="32" rx="6" fill="#f0fdf4" stroke="#bbf7d0"/>
+                <text x="24" y="197" font-size="13" fill="#166534"><tspan font-weight="700">③ 满页删除：</tspan>was_full 为真时调 release_page_handle() 重新头插</text>
+              </svg>
+            </div>
+            <ul class="bullets teal">
+              <li><strong>未满页删除不重复入链：</strong>仅当页面恰好由“满 → 未满”时才接回链表，防止链表出现环路。</li>
+            </ul>
+          </div>
+
+          <!-- Right: CRUD Details & Snippet -->
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card" style="flex:1;">
+              <div class="card-title"><span class="dot dot-teal"></span>CRUD 关键实现细节</div>
+              <ul class="bullets teal">
+                <li><strong>get_record：</strong>校验槽号与位图，拷贝数据到独立 <code class="inline">RmRecord</code> 返回；通过 <code class="inline">try/catch</code> 保证异常路径也 <code class="inline">unpin_page</code>。</li>
+                <li><strong>insert_record：</strong><code class="inline">Bitmap::first_bit(false, ...)</code> 找首空槽 → <code class="inline">memcpy</code> 写入 → 置位图、计数加 1 → 满页出链并置脏。</li>
+                <li><strong>update_record：</strong>原地覆盖定长槽数据，保持 <code class="inline">Rid</code> 不变并标记脏页。</li>
+                <li><strong>delete_record：</strong>复位位图、计数减 1，若删除前已满则归还空闲链表。</li>
+              </ul>
+            </div>
+
+            <pre class="code-box"><span class="code-label">// src/record/rm_file_handle.cpp — delete_record 关键逻辑</span><span class="kw">const bool</span> was_full = (hdr-&gt;num_records == cap);
+Bitmap::<span class="fn">reset</span>(page_handle.bitmap, slot_no);
+hdr-&gt;num_records--;
+<span class="kw">if</span> (was_full) <span class="fn">release_page_handle</span>(page_handle);
+buffer_pool_manager_-&gt;<span class="fn">unpin_page</span>(page_id, <span class="kw">true</span>);</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: TASK 2.2 RMSCAN ==================== -->
+    <section class="slide" data-title="任务 2.2：记录迭代器 RmScan">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="tag tag-teal">06 任务二 · 顺序扫描</span>
+          <h2 class="slide-title">记录迭代器（RmScan）设计与缓冲池友好策略</h2>
+        </div>
+        <span class="speaker-pill">主讲：郑源羽</span>
+      </div>
+
+      <div class="content">
+        <div class="grid-2-wide-left">
+          <!-- Left: Scan Flow SVG -->
+          <div class="diagram-box" style="padding:16px;">
+            <svg viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+                </marker>
+              </defs>
+              <text x="16" y="24" font-size="15" font-weight="800" fill="#0f766e">RmScan::next() 逐页位图扫描状态流</text>
+
+              <rect x="130" y="42" width="360" height="46" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+              <text x="310" y="62" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">构造初始化：rid_ = {RM_FIRST_RECORD_PAGE, -1}</text>
+              <text x="310" y="80" text-anchor="middle" font-size="12" fill="#0f766e">立即调用 next() 使游标落在首条有效记录</text>
+
+              <line x1="310" y1="88" x2="310" y2="122" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-s)"/>
+
+              <rect x="130" y="126" width="360" height="44" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+              <text x="310" y="153" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">rid_.page_no &lt; file_hdr_.num_pages ?</text>
+
+              <!-- End branch -->
+              <line x1="490" y1="148" x2="526" y2="148" stroke="#64748b" stroke-width="2" marker-end="url(#arr-s)"/>
+              <rect x="530" y="124" width="100" height="48" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+              <text x="580" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">置结束标志</text>
+              <text x="580" y="162" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#475569">RM_NO_PAGE</text>
+
+              <!-- Loop body -->
+              <line x1="310" y1="170" x2="310" y2="204" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-s)"/>
+              <rect x="90" y="208" width="440" height="70" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
+              <text x="310" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">取当前页并查下一个有效槽</text>
+              <text x="310" y="252" text-anchor="middle" font-size="12.5" fill="#475569">next_slot = Bitmap::next_bit(true, bitmap, cap, rid_.slot_no)</text>
+              <text x="310" y="270" text-anchor="middle" font-size="12.5" font-weight="700" fill="#e11d48">★ 查完位图后立即 unpin_page(page_id, false)！</text>
+
+              <!-- Found vs Next Page -->
+              <line x1="210" y1="278" x2="210" y2="334" stroke="#16a34a" stroke-width="2" marker-end="url(#arr-s)"/>
+              <text x="150" y="310" font-size="12" font-weight="700" fill="#16a34a">next_slot &lt; cap</text>
+              <rect x="80" y="338" width="240" height="52" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+              <text x="200" y="360" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532d">rid_.slot_no = next_slot</text>
+              <text x="200" y="379" text-anchor="middle" font-size="12" fill="#166534">命中有效记录，return</text>
+
+              <line x1="420" y1="278" x2="420" y2="334" stroke="#d97706" stroke-width="2" marker-end="url(#arr-s)"/>
+              <text x="480" y="310" font-size="12" font-weight="700" fill="#d97706">本页无更多记录</text>
+              <rect x="346" y="338" width="234" height="52" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+              <text x="463" y="360" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">rid_.page_no++</text>
+              <text x="463" y="379" text-anchor="middle" font-size="12" fill="#78350f">rid_.slot_no = -1，继续循环</text>
+
+              <!-- Loop back arrow -->
+              <path d="M 580 364 L 612 364 L 612 190 L 316 190" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-s)"/>
+            </svg>
+          </div>
+
+          <!-- Right: Highlights + Compact Code -->
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card" style="flex:1;">
+              <div class="card-title"><span class="dot dot-teal"></span>迭代器设计亮点</div>
+              <ul class="bullets teal">
+                <li><strong>不长期占用缓冲池帧：</strong>扫描过程中只读取位图，每次 <code class="inline">next_bit</code> 后立刻 <code class="inline">unpin_page</code>，避免大表全扫导致缓冲池耗尽。</li>
+                <li><strong>轻量状态表示：</strong>对象内仅维护当前 <code class="inline">Rid</code>，通过 <code class="inline">rid_.page_no == RM_NO_PAGE</code> 判定结束，无需缓存整页数据。</li>
+                <li><strong>跳过空槽与空页：</strong>借助位图直接跳转至已占用槽位，自动跨越已删空的数据页。</li>
+              </ul>
+            </div>
+
+            <pre class="code-box"><span class="code-label">// src/record/rm_scan.cpp — 核心推进逻辑</span><span class="kw">auto</span> ph = file_handle_-&gt;<span class="fn">fetch_page_handle</span>(rid_.page_no);
+<span class="kw">int</span> next_slot = Bitmap::<span class="fn">next_bit</span>(<span class="kw">true</span>, ph.bitmap,
+                                 slots_per_page, rid_.slot_no);
+bpm-&gt;<span class="fn">unpin_page</span>(ph.page-&gt;<span class="fn">get_page_id</span>(), <span class="kw">false</span>);
+<span class="kw">if</span> (next_slot &lt; slots_per_page) { rid_.slot_no = next_slot; <span class="kw">return</span>; }</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: TESTING & SUMMARY ==================== -->
+    <section class="slide" data-title="测试验证与总结">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="tag tag-green">07 测试与总结</span>
+          <h2 class="slide-title">功能测试验证与课程原理总结</h2>
+        </div>
+        <span class="speaker-pill">主讲：共同</span>
+      </div>
+
+      <div class="content" style="gap:14px;">
+        <div class="kpi-row">
+          <div class="kpi-card" style="padding:10px 14px;">
+            <div class="kpi-num" style="color:var(--primary);font-size:24px;">8 / 8</div>
+            <div class="kpi-label">CTest 测试目标通过</div>
+          </div>
+          <div class="kpi-card" style="padding:10px 14px;">
+            <div class="kpi-num" style="color:var(--teal);font-size:24px;">21 / 21</div>
+            <div class="kpi-label">GoogleTest 用例通过</div>
+          </div>
+          <div class="kpi-card" style="padding:10px 14px;">
+            <div class="kpi-num" style="color:var(--amber);font-size:24px;">10,000</div>
+            <div class="kpi-label">缓冲池/LRU 压力规模</div>
+          </div>
+          <div class="kpi-card" style="padding:10px 14px;">
+            <div class="kpi-num" style="color:var(--green);font-size:24px;">100%</div>
+            <div class="kpi-label">Lab 1 全部测试通过率</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:16px;">
+          <div class="card" style="padding:14px 18px;gap:8px;">
+            <div class="card-title"><span class="dot dot-green"></span>全量功能与压力测试验证</div>
+            <ul class="bullets green" style="gap:7px;">
+              <li><strong>任务一（4 目标 · 12 用例）：</strong><code class="inline">disk_manager</code> 读写与文件异常校验；<code class="inline">lru_replacer</code> 10,000 帧混合与 5 线程并发；<code class="inline">buffer_pool_manager</code> 10 帧满载、10,000 页高频换页与多文件并发；<code class="inline">page_guard</code> RAII 释放。</li>
+              <li><strong>任务二（4 目标 · 9 用例）：</strong><code class="inline">record_manager</code> 1,000 轮随机 CRUD + 周期关闭重开 + <code class="inline">RmScan</code> 全表比对 + 32 文件持久化；以及记录类型、布局与页守卫测试。</li>
+            </ul>
+            <pre class="code-box" style="margin-top:auto;padding:8px 12px;font-size:12px;"><span class="cm">$ ctest --preset lab1 --output-on-failure</span>
+<span class="str">100% tests passed, 0 tests failed out of 8</span></pre>
+          </div>
+
+          <div class="card" style="padding:14px 18px;gap:8px;">
+            <div class="card-title"><span class="dot dot-blue"></span>课程核心原理映射总结</div>
+            <ul class="bullets" style="gap:9px;">
+              <li><strong>缓冲池管理（任务一）：</strong>落地磁盘页与内存帧映射、页表管理、<code class="inline">pin_count</code> 并发保护、LRU 页面置换及脏页延迟写回，体现数据库<strong>利用局部性缓存减少磁盘 I/O</strong>的核心思想。</li>
+              <li><strong>记录管理（任务二）：</strong>落地文件头与数据页布局、位图槽位管理、空闲页链表、RID 精准寻址及顺序扫描，完整对应数据库<strong>物理存储层“文件—页—记录”组织原理</strong>。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="margin-top:auto;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#ffffff;border-radius:12px;padding:18px 26px;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-size:24px;font-weight:800;letter-spacing:0.5px;">感谢各位老师与同学聆听！</div>
+            <div style="font-size:14px;color:#cbd5e1;margin-top:3px;">欢迎批评指正与提问交流（Q&amp;A）</div>
+          </div>
+          <div style="text-align:right;font-size:13.5px;color:#93c5fd;line-height:1.65;">
+            <div>小组成员：卢宇扬（24325196） · 郑源羽（24325344）</div>
+            <div>项目：RUCBase Lab 1 存储管理</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HUD BAR ==================== -->
+    <div id="hud">
+      <div id="progress-bar" style="width:12.5%;"></div>
+      <div class="hud-left">
+        <span style="font-weight:700;">RUCBase Lab 1</span>
+        <span id="slide-counter">1 / 8</span>
+      </div>
+      <div class="hud-right">
+        <button class="hud-btn" id="timer-btn" title="点击开始/暂停 5 分钟计时">⏱ 00:00</button>
+        <button class="hud-btn" id="btn-prev" title="上一页 (←)">← 上一页</button>
+        <button class="hud-btn" id="btn-next" title="下一页 (→ / Space)">下一页 →</button>
+        <button class="hud-btn" id="btn-ov" title="总览目录 (G)">总览</button>
+        <button class="hud-btn" id="btn-fs" title="全屏 (F)">全屏</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Overview Modal -->
+<div id="overview">
+  <div class="ov-header">
+    <h3 style="font-size:20px;">幻灯片总览（按 ESC 或点击任意页跳转）</h3>
+    <button class="hud-btn" id="btn-close-ov">关闭</button>
+  </div>
+  <div class="ov-grid" id="ov-grid"></div>
+</div>
+
+<script>
+  const deck = document.getElementById('deck');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('slide-counter');
+  const progressBar = document.getElementById('progress-bar');
+  const overview = document.getElementById('overview');
+  const ovGrid = document.getElementById('ov-grid');
+  const timerBtn = document.getElementById('timer-btn');
+
+  let current = 0;
+
+  // Build overview items
+  slides.forEach((s, idx) => {
+    const item = document.createElement('div');
+    item.className = 'ov-item';
+    item.innerHTML = `<div class="ov-num">SLIDE ${idx + 1}</div><div class="ov-title">${s.dataset.title || ''}</div>`;
+    item.addEventListener('click', () => { go(idx); toggleOverview(false); });
+    ovGrid.appendChild(item);
+  });
+
+  function go(index) {
+    if (index < 0 || index >= slides.length) return;
+    slides[current].classList.remove('active');
+    current = index;
+    slides[current].classList.add('active');
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+    deck.classList.toggle('on-cover', current === 0);
+    Array.from(ovGrid.children).forEach((el, i) => el.classList.toggle('current', i === current));
+  }
+
+  function scaleDeck() {
+    const scaleX = window.innerWidth / 1280;
+    const scaleY = window.innerHeight / 720;
+    const scale = Math.min(scaleX, scaleY) * 0.97;
+    deck.style.transform = `scale(${scale})`;
+  }
+
+  function toggleOverview(force) {
+    const open = typeof force === 'boolean' ? force : !overview.classList.contains('open');
+    overview.classList.toggle('open', open);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  }
+
+  // 5-minute presentation timer
+  let seconds = 0;
+  let timerId = null;
+  function updateTimerDisplay() {
+    const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const s = String(seconds % 60).padStart(2, '0');
+    timerBtn.textContent = `⏱ ${m}:${s}`;
+    timerBtn.style.color = seconds >= 300 ? '#e11d48' : '';
+  }
+  timerBtn.addEventListener('click', () => {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    } else {
+      timerId = setInterval(() => { seconds++; updateTimerDisplay(); }, 1000);
+    }
+  });
+  timerBtn.addEventListener('dblclick', () => {
+    seconds = 0;
+    updateTimerDisplay();
+  });
+
+  document.getElementById('btn-prev').addEventListener('click', () => go(current - 1));
+  document.getElementById('btn-next').addEventListener('click', () => go(current + 1));
+  document.getElementById('btn-ov').addEventListener('click', () => toggleOverview());
+  document.getElementById('btn-close-ov').addEventListener('click', () => toggleOverview(false));
+  document.getElementById('btn-fs').addEventListener('click', toggleFullscreen);
+
+  window.addEventListener('keydown', (e) => {
+    if (overview.classList.contains('open')) {
+      if (e.key === 'Escape' || e.key.toLowerCase() === 'g') toggleOverview(false);
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      go(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      go(current - 1);
+    } else if (e.key === 'Home') {
+      go(0);
+    } else if (e.key === 'End') {
+      go(slides.length - 1);
+    } else if (e.key.toLowerCase() === 'g') {
+      toggleOverview(true);
+    } else if (e.key.toLowerCase() === 'f') {
+      toggleFullscreen();
+    }
+  });
+
+  window.addEventListener('resize', scaleDeck);
+  scaleDeck();
+  go(0);
+</script>
+</body>
+</html>
